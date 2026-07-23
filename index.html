@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>#FYP — Tap to 2026</title>
+<meta name="description" content="A Showcase Created For You, By Us — tap the icon with everyone else, live.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:        #FFE6C7;
+    --ink:       #14110F;
+    --red:       #DF2928;
+    --pink:      #F287B5;
+    --gold:      #F2A93B;
+    --blue:      #2E86C6;
+    --card:      #FFFFFF;
+    --card-line: rgba(20,17,15,0.10);
+    --shadow:    0 10px 30px rgba(20,17,15,0.10);
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Space Mono', monospace;
+    overflow:hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+
+  .eyebrow{
+    position:absolute;
+    top:max(22px, env(safe-area-inset-top));
+    left:0; right:0;
+    text-align:center;
+    font-family:'Space Mono', monospace;
+    font-size: clamp(11px, 2.4vw, 13px);
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color: var(--ink);
+    opacity:0.55;
+    z-index:5;
+  }
+  .eyebrow b{ color: var(--red); font-weight:700; }
+
+  /* ---------- STAGE ---------- */
+  #stage{
+    position:relative;
+    width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  #tapzone{
+    position:relative;
+    width:min(78vw, 78vh);
+    height:min(78vw, 78vh);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+
+  /* progress ring */
+  #ring{
+    position:absolute;
+    inset:0;
+    transform:rotate(-90deg);
+    pointer-events:none;
+  }
+  #ring circle{
+    fill:none;
+    stroke-linecap:round;
+  }
+  #ring .track{ stroke: rgba(20,17,15,0.08); stroke-width:3; }
+  #ring .fill{
+    stroke: var(--red);
+    stroke-width:3;
+    transition: stroke-dashoffset 220ms ease-out, stroke 220ms ease-out;
+  }
+
+  #icon-wrap{
+    position:relative;
+    width:70%;
+    height:70%;
+    display:flex; align-items:center; justify-content:center;
+    transform: scale(0.7);
+    transform-origin:center;
+    transition: transform 160ms cubic-bezier(.34,1.56,.64,1);
+    will-change: transform;
+  }
+  #icon-wrap svg{
+    width:52%;
+    height:52%;
+    filter: drop-shadow(0 14px 26px rgba(223,41,40,0.18));
+  }
+  #icon-wrap.tap-bounce{ transform: scale(var(--s)) scale(0.92); }
+
+  #icon-wrap.bursting{
+    animation: burstPop 480ms ease-out forwards;
+  }
+  @keyframes burstPop{
+    0%   { transform: scale(var(--s)); opacity:1; }
+    35%  { transform: scale(calc(var(--s) * 1.28)); opacity:1; }
+    100% { transform: scale(calc(var(--s) * 1.6)); opacity:0; }
+  }
+
+  #flash{
+    position:absolute; inset:-20%;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(242,169,59,0.5) 35%, rgba(255,255,255,0) 70%);
+    opacity:0;
+    pointer-events:none;
+  }
+  #flash.go{ animation: flashOut 650ms ease-out forwards; }
+  @keyframes flashOut{
+    0%{ opacity:0; transform:scale(0.3); }
+    18%{ opacity:1; transform:scale(1); }
+    100%{ opacity:0; transform:scale(1.9); }
+  }
+
+  #particle-canvas{
+    position:fixed; inset:0;
+    width:100vw; height:100vh;
+    pointer-events:none;
+    z-index:8;
+  }
+
+  /* ---------- DONE / LOGO SCREEN ---------- */
+  #done{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:22px;
+    opacity:0; pointer-events:none;
+    transform: scale(0.92);
+    transition: opacity 700ms ease, transform 700ms cubic-bezier(.2,.8,.2,1);
+    padding: 0 6vw;
+    text-align:center;
+  }
+  #done.show{ opacity:1; pointer-events:auto; transform:scale(1); }
+  #done img{
+    width:min(64vw, 420px);
+    height:auto;
+    filter: drop-shadow(0 16px 30px rgba(20,17,15,0.15));
+  }
+  #slogan{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600;
+    color:var(--ink);
+    white-space:nowrap;
+    line-height:1;
+    max-width:92vw;
+  }
+  #done .sub{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    opacity:0.5;
+  }
+
+  /* ---------- START OVERLAY ---------- */
+  #start-overlay{
+    position:fixed; inset:0;
+    background: var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px;
+    z-index:50;
+    transition: opacity 420ms ease;
+    text-align:center;
+    padding:0 8vw;
+  }
+  #start-overlay.hide{ opacity:0; pointer-events:none; }
+  #start-overlay h1{
+    font-family:'Fredoka', sans-serif;
+    font-size: clamp(22px, 5vw, 34px);
+    margin:0;
+    font-weight:600;
+  }
+  #start-overlay p{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    opacity:0.6;
+    margin:0;
+    max-width:340px;
+  }
+  #start-btn{
+    margin-top:10px;
+    background: var(--ink);
+    color: var(--bg);
+    border:none;
+    border-radius:999px;
+    padding:14px 30px;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    cursor:pointer;
+    box-shadow: var(--shadow);
+  }
+  #start-overlay .mini-icon{ width:56px; height:auto; opacity:0.9; }
+
+  /* ---------- STATUS BAR ---------- */
+  #statusbar{
+    position:fixed;
+    left:50%;
+    bottom:max(20px, env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    display:flex;
+    gap:10px;
+    z-index:20;
+  }
+  .pill{
+    background: var(--card);
+    border:1px solid var(--card-line);
+    border-radius:999px;
+    padding:9px 16px;
+    display:flex; align-items:center; gap:8px;
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    font-weight:700;
+    box-shadow: var(--shadow);
+    white-space:nowrap;
+  }
+  .pill .dot{ width:7px; height:7px; border-radius:50%; flex:none; }
+  .pill.count .dot{ background:var(--red); }
+  .pill.users .dot{ background:#2FBF71; box-shadow:0 0 0 0 rgba(47,191,113,0.6); animation:pulseDot 2s infinite; }
+  @keyframes pulseDot{
+    0%{ box-shadow:0 0 0 0 rgba(47,191,113,0.45); }
+    70%{ box-shadow:0 0 0 6px rgba(47,191,113,0); }
+    100%{ box-shadow:0 0 0 0 rgba(47,191,113,0); }
+  }
+  .pill span.dim{ opacity:0.45; font-weight:400; }
+
+  /* ---------- CORNER BUTTONS ---------- */
+  .corner-btn{
+    position:fixed;
+    width:40px; height:40px;
+    border-radius:50%;
+    border:1px solid var(--card-line);
+    background:var(--card);
+    box-shadow: var(--shadow);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    z-index:20;
+    color:var(--ink);
+  }
+  #mute-btn{ top:max(18px, env(safe-area-inset-top)); right:18px; }
+  #reset-btn{ right:18px; bottom:max(18px, env(safe-area-inset-bottom)); width:34px; height:34px; opacity:0.55; }
+  #reset-btn:hover{ opacity:1; }
+  .corner-btn svg{ width:18px; height:18px; }
+  #reset-btn svg{ width:15px; height:15px; }
+
+  /* ---------- RESET MODAL ---------- */
+  #reset-modal-backdrop{
+    position:fixed; inset:0;
+    background:rgba(20,17,15,0.35);
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:60;
+  }
+  #reset-modal-backdrop.show{ display:flex; }
+  #reset-modal{
+    background:var(--card);
+    border-radius:18px;
+    padding:24px 22px;
+    width:min(86vw, 300px);
+    box-shadow:0 20px 50px rgba(20,17,15,0.25);
+    text-align:center;
+  }
+  #reset-modal h3{
+    font-family:'Fredoka', sans-serif;
+    margin:0 0 6px;
+    font-size:17px;
+  }
+  #reset-modal p{
+    font-size:11px;
+    opacity:0.55;
+    margin:0 0 14px;
+    line-height:1.5;
+  }
+  #reset-modal input{
+    width:100%;
+    text-align:center;
+    letter-spacing:0.3em;
+    font-family:'Space Mono', monospace;
+    font-size:16px;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid var(--card-line);
+    outline:none;
+    margin-bottom:6px;
+  }
+  #reset-modal input:focus{ border-color: var(--red); }
+  #reset-error{
+    color:var(--red);
+    font-size:11px;
+    height:14px;
+    margin-bottom:8px;
+  }
+  #reset-modal .row{ display:flex; gap:8px; margin-top:6px; }
+  #reset-modal button{
+    flex:1;
+    border:none;
+    border-radius:999px;
+    padding:10px;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  #reset-cancel{ background:rgba(20,17,15,0.06); color:var(--ink); }
+  #reset-confirm{ background:var(--red); color:#fff; }
+  #reset-modal.shake{ animation: shake 400ms; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-8px); }
+    75%{ transform:translateX(8px); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="eyebrow"><b>#FYP</b> &nbsp;·&nbsp; tap it with everyone, live</div>
+
+<div id="stage">
+  <div id="tapzone" role="button" aria-label="Tap to add to the shared counter">
+    <svg id="ring" viewBox="0 0 200 200" width="100%" height="100%">
+      <circle class="track" cx="100" cy="100" r="94"/>
+      <circle class="fill" id="ring-fill" cx="100" cy="100" r="94" stroke-dasharray="590.6" stroke-dashoffset="590.6"/>
+    </svg>
+    <div id="icon-wrap">
+      <div id="flash"></div>
+      <svg id="icon-svg" viewBox="0 0 93.57 129.1" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#df2928" d="M93.57,46.79C93.57,20.95,72.63,0,46.79,0S0,20.95,0,46.79c0,21.84,14.97,40.18,35.2,45.34l11.72,36.98,11.69-37.04c20.11-5.24,34.96-23.52,34.96-45.28Z"/>
+        <path fill="#f287b5" d="M63.81,30.03c-1.12-.38-4.75-1.44-8.97,0-6.32,2.15-8.62,8.07-8.93,8.91-.31-.84-2.61-6.76-8.93-8.91-4.22-1.44-7.85-.38-8.97,0-4.42,1.48-7.64,5.04-8.94,8.91-1.31,3.9-.42,7.34,0,8.96,3.46,13.36,24.33,25.39,26.84,26.8,2.51-1.42,23.38-13.44,26.84-26.8.42-1.62,1.31-5.06,0-8.96-1.3-3.87-4.52-7.43-8.94-8.91Z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="done">
+    <img src="assets/logo.png" alt="#FYP logo" draggable="false">
+    <div id="slogan">A Showcase Created For You, By Us</div>
+    <div class="sub">2026 taps, together</div>
+  </div>
+</div>
+
+<canvas id="particle-canvas"></canvas>
+
+<div id="statusbar">
+  <div class="pill count"><span class="dot"></span><span id="count-label">0</span><span class="dim">&nbsp;/ 2026 taps</span></div>
+  <div class="pill users"><span class="dot"></span><span id="users-label">1</span><span class="dim">&nbsp;here now</span></div>
+</div>
+
+<button id="mute-btn" class="corner-btn" aria-label="Toggle music" title="Toggle music">
+  <svg id="mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+</button>
+
+<button id="reset-btn" class="corner-btn" aria-label="Reset counter" title="Reset">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+</button>
+
+<div id="start-overlay">
+  <svg class="mini-icon" viewBox="0 0 93.57 129.1" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#df2928" d="M93.57,46.79C93.57,20.95,72.63,0,46.79,0S0,20.95,0,46.79c0,21.84,14.97,40.18,35.2,45.34l11.72,36.98,11.69-37.04c20.11-5.24,34.96-23.52,34.96-45.28Z"/>
+    <path fill="#f287b5" d="M63.81,30.03c-1.12-.38-4.75-1.44-8.97,0-6.32,2.15-8.62,8.07-8.93,8.91-.31-.84-2.61-6.76-8.93-8.91-4.22-1.44-7.85-.38-8.97,0-4.42,1.48-7.64,5.04-8.94,8.91-1.31,3.9-.42,7.34,0,8.96,3.46,13.36,24.33,25.39,26.84,26.8,2.51-1.42,23.38-13.44,26.84-26.8.42-1.62,1.31-5.06,0-8.96-1.3-3.87-4.52-7.43-8.94-8.91Z"/>
+  </svg>
+  <h1>Tap it to 2026</h1>
+  <p>One shared counter for everyone on the page right now. Tap the icon — it grows with every tap from anywhere. Hit 2026 together and it bursts.</p>
+  <button id="start-btn">Join in</button>
+</div>
+
+<div id="reset-modal-backdrop">
+  <div id="reset-modal">
+    <h3>Reset the counter?</h3>
+    <p>This resets the shared count to 0 for everyone. Enter the passcode to confirm.</p>
+    <input id="reset-pass" type="password" inputmode="numeric" maxlength="10" placeholder="passcode">
+    <div id="reset-error"></div>
+    <div class="row">
+      <button id="reset-cancel">Cancel</button>
+      <button id="reset-confirm">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase (compat SDK — simplest for a single static file) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ CONFIG ============ */
+  const firebaseConfig = {
+    apiKey: "AIzaSyCSPKephUoTZS-oglU0b1n2IwIz1aPGWvM",
+    authDomain: "fyp2026-a3667.firebaseapp.com",
+    databaseURL: "https://fyp2026-a3667-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "fyp2026-a3667",
+    storageBucket: "fyp2026-a3667.firebasestorage.app",
+    messagingSenderId: "508641554355",
+    appId: "1:508641554355:web:deabce0beae5f21cdc25c6",
+    measurementId: "G-E9P84HXMWM"
+  };
+  const RESET_PASSCODE = "101613";
+  const TARGET = 2026;
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const stateRef = db.ref("state");
+  const presenceRef = db.ref("presence");
+
+  /* ============ DOM ============ */
+  const iconWrap   = document.getElementById("icon-wrap");
+  const tapzone     = document.getElementById("tapzone");
+  const ringFill    = document.getElementById("ring-fill");
+  const flashEl     = document.getElementById("flash");
+  const countLabel  = document.getElementById("count-label");
+  const usersLabel  = document.getElementById("users-label");
+  const doneScreen  = document.getElementById("done");
+  const sloganEl    = document.getElementById("slogan");
+  const startOverlay= document.getElementById("start-overlay");
+  const startBtn    = document.getElementById("start-btn");
+  const muteBtn     = document.getElementById("mute-btn");
+  const resetBtn    = document.getElementById("reset-btn");
+  const resetBackdrop = document.getElementById("reset-modal-backdrop");
+  const resetModal  = document.getElementById("reset-modal");
+  const resetPassInp= document.getElementById("reset-pass");
+  const resetError  = document.getElementById("reset-error");
+  const resetCancel = document.getElementById("reset-cancel");
+  const resetConfirm= document.getElementById("reset-confirm");
+  const canvas      = document.getElementById("particle-canvas");
+  const ctx         = canvas.getContext("2d");
+  const burstAudio  = new Audio("assets/burst.mp3");
+
+  const RING_CIRC = 2 * Math.PI * 94;
+
+  /* ============ STATE ============ */
+  let currentCount = 0;
+  let celebrated = false;
+  let hasCelebratedLocally = false; // guards against replaying animation
+  let audioStarted = false;
+
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  /* ============ ICON SCALE / RING ============ */
+  function applyVisual(count){
+    const t = Math.max(0, Math.min(1, count / TARGET));
+    const scale = 0.7 + t * 0.8; // 70% -> 150%
+    iconWrap.style.setProperty("--s", scale.toFixed(4));
+    if (!iconWrap.classList.contains("bursting")) {
+      iconWrap.style.transform = "scale(" + scale + ")";
+    }
+    const offset = RING_CIRC * (1 - t);
+    ringFill.style.strokeDashoffset = offset.toFixed(2);
+    ringFill.style.stroke = t < 0.7 ? "var(--red)" : (t < 0.95 ? "var(--gold)" : "var(--pink)");
+    countLabel.textContent = count;
+  }
+
+  /* ============ SLOGAN AUTO-FIT (always 1 row) ============ */
+  function fitSlogan(){
+    const maxWidth = doneScreen.clientWidth * 0.92 || window.innerWidth * 0.9;
+    let size = 44;
+    sloganEl.style.fontSize = size + "px";
+    // shrink until it fits on one line
+    while (sloganEl.scrollWidth > maxWidth && size > 10) {
+      size -= 1;
+      sloganEl.style.fontSize = size + "px";
+    }
+  }
+  window.addEventListener("resize", () => { if (celebrated) fitSlogan(); });
+
+  /* ============ PARTICLES ============ */
+  function burstParticles(cx, cy){
+    const colors = ["#DF2928", "#F287B5", "#F2A93B", "#2E86C6"];
+    const count = 70;
+    const particles = [];
+    for (let i = 0; i < count; i++){
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.5 + Math.random() * 7;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 3 + Math.random() * 6,
+        color: colors[(Math.random() * colors.length) | 0],
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        life: 1
+      });
+    }
+    const start = performance.now();
+    const duration = 1500;
+
+    function frame(now){
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (const p of particles){
+        const lifeT = elapsed / duration;
+        if (lifeT >= 1) continue;
+        alive = true;
+        p.vy += 0.12; // gravity
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        const alpha = 1 - lifeT;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        const s = p.size;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-s/2, -s/2, s, s, 2) : ctx.rect(-s/2, -s/2, s, s);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (alive){
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ============ CELEBRATION SEQUENCE ============ */
+  function playCelebration(){
+    if (hasCelebratedLocally) return;
+    hasCelebratedLocally = true;
+
+    const rect = iconWrap.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    iconWrap.classList.add("bursting");
+    flashEl.classList.add("go");
+    burstAudio.currentTime = 0;
+    burstAudio.play().catch(()=>{});
+    burstParticles(cx, cy);
+    setMusicIntensity(1.4); // brief spike
+
+    setTimeout(() => {
+      tapzone.style.visibility = "hidden";
+      doneScreen.classList.add("show");
+      fitSlogan();
+    }, 3000);
+  }
+
+  function resetLocalCelebration(){
+    hasCelebratedLocally = false;
+    iconWrap.classList.remove("bursting");
+    flashEl.classList.remove("go");
+    doneScreen.classList.remove("show");
+    tapzone.style.visibility = "visible";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  /* ============ FIREBASE SYNC ============ */
+  stateRef.on("value", (snap) => {
+    const val = snap.val() || { count: 0, celebrated: false };
+    currentCount = val.count || 0;
+    const wasCelebrated = celebrated;
+    celebrated = !!val.celebrated;
+
+    applyVisual(currentCount);
+    updateMusicTempo(currentCount);
+
+    if (celebrated && !wasCelebrated) {
+      // fresh transition witnessed live -> play full sequence
+      playCelebration();
+    } else if (celebrated && !hasCelebratedLocally) {
+      // late joiner: land straight on the done screen, no replay
+      hasCelebratedLocally = true;
+      tapzone.style.visibility = "hidden";
+      doneScreen.classList.add("show");
+      fitSlogan();
+    } else if (!celebrated && hasCelebratedLocally) {
+      // someone reset it
+      resetLocalCelebration();
+    }
+  });
+
+  function tap(){
+    if (celebrated) return;
+    stateRef.transaction((val) => {
+      if (!val) val = { count: 0, celebrated: false };
+      if (val.celebrated) return val;
+      val.count = (val.count || 0) + 1;
+      if (val.count >= TARGET) {
+        val.count = TARGET;
+        val.celebrated = true;
+      }
+      return val;
+    });
+    // tactile local feedback
+    iconWrap.classList.add("tap-bounce");
+    setTimeout(() => iconWrap.classList.remove("tap-bounce"), 140);
+  }
+  tapzone.addEventListener("click", tap);
+
+  function doReset(){
+    stateRef.set({ count: 0, celebrated: false });
+  }
+
+  /* ============ PRESENCE (live users) ============ */
+  const clientId = "c_" + Math.random().toString(36).slice(2) + Date.now();
+  const myPresenceRef = presenceRef.child(clientId);
+  db.ref(".info/connected").on("value", (snap) => {
+    if (snap.val() === true){
+      myPresenceRef.onDisconnect().remove();
+      myPresenceRef.set(firebase.database.ServerValue.TIMESTAMP);
+    }
+  });
+  presenceRef.on("value", (snap) => {
+    const n = snap.exists() ? Object.keys(snap.val()).length : 1;
+    usersLabel.textContent = Math.max(1, n);
+  });
+
+  /* ============ RESET MODAL ============ */
+  resetBtn.addEventListener("click", () => {
+    resetBackdrop.classList.add("show");
+    resetPassInp.value = "";
+    resetError.textContent = "";
+    setTimeout(() => resetPassInp.focus(), 50);
+  });
+  resetCancel.addEventListener("click", () => resetBackdrop.classList.remove("show"));
+  resetBackdrop.addEventListener("click", (e) => { if (e.target === resetBackdrop) resetBackdrop.classList.remove("show"); });
+  resetConfirm.addEventListener("click", attemptReset);
+  resetPassInp.addEventListener("keydown", (e) => { if (e.key === "Enter") attemptReset(); });
+
+  function attemptReset(){
+    if (resetPassInp.value === RESET_PASSCODE){
+      resetBackdrop.classList.remove("show");
+      doReset();
+    } else {
+      resetError.textContent = "Incorrect passcode";
+      resetModal.classList.remove("shake");
+      void resetModal.offsetWidth;
+      resetModal.classList.add("shake");
+    }
+  }
+
+  /* ============ START OVERLAY / AUDIO UNLOCK ============ */
+  startBtn.addEventListener("click", () => {
+    startOverlay.classList.add("hide");
+    startAudio();
+    // Unlock burst.mp3 for later programmatic playback (iOS Safari requires
+    // a real user gesture the *first* time any given <audio> element plays).
+    burstAudio.volume = 1;
+    burstAudio.play().then(() => {
+      burstAudio.pause();
+      burstAudio.currentTime = 0;
+    }).catch(() => {});
+  });
+
+  /* ============ PROCEDURAL BACKGROUND MUSIC ============ */
+  let actx, masterGain, musicTimer;
+  let musicIntensityBoost = 1;
+  const scale = [0, 3, 5, 7, 10, 12, 15, 19]; // minor pentatonic-ish, root offset in semitones
+  let stepIndex = 0;
+  let muted = false;
+
+  function startAudio(){
+    if (audioStarted) return;
+    audioStarted = true;
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = actx.createGain();
+    masterGain.gain.value = 0.18;
+    masterGain.connect(actx.destination);
+    scheduleMusic(currentCount);
+  }
+
+  function noteFreq(semitoneFromRoot){
+    const root = 220; // A3
+    return root * Math.pow(2, semitoneFromRoot / 12);
+  }
+
+  function playTone(freq, time, dur, type, gainVal){
+    const osc = actx.createOscillator();
+    const g = actx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(gainVal, time + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.05);
+  }
+
+  function playKick(time){
+    const osc = actx.createOscillator();
+    const g = actx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, time);
+    osc.frequency.exponentialRampToValueAtTime(45, time + 0.13);
+    g.gain.setValueAtTime(0.55, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(time);
+    osc.stop(time + 0.18);
+  }
+
+  function playHat(time, vol){
+    const bufferSize = actx.sampleRate * 0.04;
+    const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    const src = actx.createBufferSource();
+    src.buffer = buffer;
+    const g = actx.createGain();
+    g.gain.value = vol;
+    const hp = actx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 6000;
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(masterGain);
+    src.start(time);
+  }
+
+  function scheduleMusic(count){
+    clearTimeout(musicTimer);
+    if (!audioStarted) return;
+    const t = Math.max(0, Math.min(1, count / TARGET));
+    const bpm = 92 + t * 78; // 92 -> 170
+    const stepMs = (60000 / bpm) / 2; // eighth notes
+
+    function step(){
+      const time = actx.currentTime + 0.02;
+      const beat = stepIndex % 8;
+
+      if (beat === 0 || beat === 4) playKick(time);
+      if (t > 0.25 && (beat % 2 === 1)) playHat(time, 0.10 + t * 0.10);
+      if (t > 0.5 && beat === 6) playHat(time, 0.14);
+
+      // melodic layer, denser as excitement grows
+      const density = t > 0.75 ? 1 : (t > 0.4 ? 0.6 : 0.35);
+      if (Math.random() < density){
+        const degree = scale[(stepIndex + Math.floor(t * 5)) % scale.length];
+        const freq = noteFreq(degree + (t > 0.85 ? 12 : 0));
+        playTone(freq, time, 0.22, "triangle", 0.10 + t * 0.06);
+      }
+
+      stepIndex++;
+      musicTimer = setTimeout(step, stepMs / musicIntensityBoost);
+      if (musicIntensityBoost > 1){
+        musicIntensityBoost = Math.max(1, musicIntensityBoost - 0.05);
+      }
+    }
+    step();
+  }
+
+  function updateMusicTempo(count){
+    if (audioStarted) scheduleMusic(count);
+  }
+  function setMusicIntensity(boost){
+    musicIntensityBoost = boost;
+  }
+
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.18;
+    muteBtn.style.opacity = muted ? 0.4 : 1;
+  });
+
+  /* initial paint */
+  applyVisual(0);
+})();
+</script>
+</body>
+</html>
